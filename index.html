@@ -1,0 +1,119 @@
+A CPS (Clicks Per Second) Trainer is a perfect addition to your GitHub profile. While your other trainer was about timing (the gap between keys), this one is about raw speed and endurance.
+
+In Minecraft, CPS is huge for knockback consistency and winning "trades" in a fight. You can build a sleek, data-driven trainer that tracks your peak CPS, your average over time, and even a "Burst" mode.
+
+The "Pulse" CPS Trainer (cps.html)
+I’ve designed this to be clean and "dark mode" like your other tools. It features a 10-second test window and a live graph-style feedback.
+
+HTML
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Elite CPS Trainer</title>
+    <style>
+        body { background: #080808; color: #eee; font-family: 'Inter', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+        .tester { width: 400px; height: 250px; border: 2px solid #222; border-radius: 15px; background: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; user-select: none; transition: 0.1s; position: relative; overflow: hidden; }
+        .tester:active { background: #1a1a1a; transform: scale(0.98); border-color: #007bff; }
+        
+        #cps-count { font-size: 5em; font-weight: 900; margin: 0; color: #007bff; }
+        .label { font-size: 0.8em; text-transform: uppercase; letter-spacing: 2px; color: #444; margin-top: -10px; }
+        
+        #timer-bar { position: absolute; bottom: 0; left: 0; height: 5px; width: 0%; background: #28a745; }
+        .stats { margin-top: 20px; display: flex; gap: 40px; font-family: monospace; color: #666; }
+        b { color: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="tester" id="click-area">
+        <div id="cps-count">0</div>
+        <div class="label">Current CPS</div>
+        <div id="timer-bar"></div>
+    </div>
+
+    <div class="stats">
+        <div>PEAK: <b id="peak">0</b></div>
+        <div>TOTAL CLICKS: <b id="total">0</b></div>
+        <div>TIME: <b id="timer">10.0s</b></div>
+    </div>
+
+    <script>
+        let clicks = 0;
+        let startTime = null;
+        let peakCPS = 0;
+        let duration = 10; // 10 second test
+        let running = false;
+
+        const area = document.getElementById('click-area');
+        const countDisplay = document.getElementById('cps-count');
+        const timerBar = document.getElementById('timer-bar');
+        const timerDisplay = document.getElementById('timer');
+        const peakDisplay = document.getElementById('peak');
+        const totalDisplay = document.getElementById('total');
+
+        area.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return; // Left click only
+
+            const now = performance.now();
+            
+            if (!running) {
+                startTest(now);
+            }
+
+            clicks++;
+            totalDisplay.innerText = clicks;
+            
+            // Visual feedback on click
+            countDisplay.style.transform = "scale(1.1)";
+            setTimeout(() => countDisplay.style.transform = "scale(1)", 50);
+        });
+
+        function startTest(now) {
+            running = true;
+            startTime = now;
+            clicks = 0;
+            
+            const interval = setInterval(() => {
+                const elapsed = (performance.now() - startTime) / 1000;
+                const remaining = Math.max(0, duration - elapsed);
+                
+                // Update Timer
+                timerDisplay.innerText = remaining.toFixed(1) + "s";
+                timerBar.style.width = (elapsed / duration * 100) + "%";
+
+                // Update Live CPS
+                if (elapsed > 0) {
+                    const currentCPS = (clicks / elapsed).toFixed(1);
+                    countDisplay.innerText = currentCPS;
+                    if (parseFloat(currentCPS) > peakCPS) {
+                        peakCPS = parseFloat(currentCPS);
+                        peakDisplay.innerText = peakCPS;
+                    }
+                }
+
+                if (remaining <= 0) {
+                    clearInterval(interval);
+                    running = false;
+                    finishTest();
+                }
+            }, 100);
+        }
+
+        function finishTest() {
+            const finalCPS = (clicks / duration).toFixed(1);
+            countDisplay.innerText = finalCPS;
+            countDisplay.style.color = "#28a745";
+            timerBar.style.width = "100%";
+            
+            setTimeout(() => {
+                if (!running) {
+                    countDisplay.style.color = "#007bff";
+                    timerBar.style.width = "0%";
+                    // Ready for next try
+                }
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
